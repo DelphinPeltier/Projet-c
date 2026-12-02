@@ -1,0 +1,113 @@
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_ttf.h>
+#include "../include/gui.h"
+#include <stdio.h>
+
+
+void draw_card(SDL_Renderer *renderer,int x, int y, int w, int h){
+    
+    SDL_Rect rect = {x, y, w, h};
+    SDL_SetRenderDrawColor(renderer, 40, 40, 50, 255);
+    SDL_RenderFillRect(renderer, &rect);
+    SDL_SetRenderDrawColor(renderer, 56, 56, 70, 255);
+    SDL_RenderDrawRect(renderer, &rect);
+}
+
+void draw_ram_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h){
+    draw_card(renderer,x,y,w,h);
+    draw_text(renderer,font_small,"MEMOIRE RAM",x+12,y+12,(SDL_Color){128,128,128,255});
+    
+    char buffer[64];
+    snprintf(buffer,sizeof(buffer),"%.1f %%",snap->mem_used_pourcentage);
+    draw_text(renderer,font_large,buffer,x+12,y+40,(SDL_Color){255,255,255,255});
+    
+    double used_go = snap->mem_used_kb /1048576.0;
+    double total_go = snap->mem_total_kb /1048576.0;
+    snprintf(buffer,sizeof(buffer),"%.1f Go / %.1f Go",used_go,total_go);
+    draw_text(renderer,font_small,buffer,x+12,y+70,(SDL_Color){200,200,200,255});
+
+    draw_bar(renderer,x+12,y+135,w-24,12,snap->mem_used_pourcentage);
+    
+}
+
+void draw_cpu_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h){
+    draw_card(renderer,x,y,w,h);
+    char buffer[64];
+    snprintf(buffer,sizeof(buffer),"CPU (%d coeurs)",snap->cpu_core_count);
+    draw_text(renderer,font_small,buffer,x+12,y+12,(SDL_Color){128,128,128,255});
+    
+    snprintf(buffer,sizeof(buffer),"%.1f %%",snap->cpu_total_usage);
+    draw_text(renderer,font_large,buffer,x+12,y+34,(SDL_Color){255,255,255,255});
+    
+    snprintf(buffer,sizeof(buffer),"%.0f MHz",snap->cpu_frequency_mhz);
+    draw_text(renderer,font_small,buffer,x+12,y+68,(SDL_Color){200,200,200,255});
+
+    draw_bar(renderer,x+12,y+90,w-24,10,snap->cpu_total_usage);
+
+    
+    int bar_w=46;
+    int bar_h=12;
+    int bar_spacing=5;
+    for(int i =0;i < snap->cpu_core_count;i++){
+        int col=i%4;
+        int row=i/4;
+        int bar_x=x+12+col*(bar_w+bar_spacing);
+        int bar_y=y+108+row*(bar_h+bar_spacing);
+        draw_bar(renderer, bar_x, bar_y, bar_w, bar_h, snap->cpu_cores_usage[i]);
+    }
+}
+
+
+void draw_text(SDL_Renderer *renderer, TTF_Font *font,const char *text, int x, int y,SDL_Color color) {
+    SDL_Surface *surface = TTF_RenderText_Blended(font, text, color);
+    if (!surface) {
+        printf("Erreur chargement surface: %s\n", TTF_GetError());
+        return;
+    }
+    SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
+    if (!texture) {
+        printf("Erreur chargement texture: %s\n", SDL_GetError());
+        SDL_FreeSurface(surface);
+        return;
+    }
+    SDL_Rect text_rect;
+    text_rect.x = x; 
+    text_rect.y = y; 
+    text_rect.w = surface->w; 
+    text_rect.h = surface->h; 
+    SDL_FreeSurface(surface);
+
+    SDL_RenderCopy(renderer, texture, NULL, &text_rect);
+    SDL_DestroyTexture(texture);
+}
+
+void draw_bar(SDL_Renderer *renderer, int x, int y, int width, int height, float fill_percentage) {
+    SDL_Rect bg_rect;
+    SDL_Rect fill_rect;
+    SDL_Color color;
+    if (fill_percentage < 25) {
+        color = (SDL_Color){0, 255, 0, 255};
+    } else if (fill_percentage < 50) {
+        color = (SDL_Color){255, 255, 0, 255};
+    } else if (fill_percentage < 75) {
+        color = (SDL_Color){255, 0, 0, 255};
+    } else {
+        color = (SDL_Color){255, 0, 0, 255};
+    }
+
+    if (fill_percentage < 0) fill_percentage = 0;
+    if (fill_percentage > 100) fill_percentage = 100;
+    bg_rect.x = x;
+    bg_rect.y = y;
+    bg_rect.w = width;
+    bg_rect.h = height;
+    fill_rect.x = x;
+    fill_rect.y = y;
+    fill_rect.w = (int) (width * fill_percentage)/100;
+    fill_rect.h = height;
+    SDL_SetRenderDrawColor(renderer, 60, 60, 60, 255);
+    SDL_RenderFillRect(renderer, &bg_rect);
+    SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+    SDL_RenderFillRect(renderer, &fill_rect);
+    SDL_RenderDrawRect(renderer, &bg_rect);
+}

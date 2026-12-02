@@ -28,7 +28,7 @@ int main(int argc, char *argv[]) {
         "Linux System Monitor",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
-        940, 660,
+        960, 640,
         SDL_WINDOW_SHOWN
     );
 
@@ -64,9 +64,21 @@ int main(int argc, char *argv[]) {
     bool running = true;
     SDL_Event event;
     while (running) {
+        SDL_Rect btn_import = (SDL_Rect){685, 6, 85, 26};
+        SDL_Rect btn_export = (SDL_Rect){780, 6, 165, 26};
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT) {
                 running = false;
+            }else if (event.type == SDL_MOUSEBUTTONDOWN) {
+                SDL_Point click = {event.button.x, event.button.y};
+                if (event.button.button == SDL_BUTTON_LEFT) {
+                    if (SDL_PointInRect(&click, &btn_export)) {
+                        printf("Export\n");
+                    }
+                    if (SDL_PointInRect(&click, &btn_import)) {
+                        printf("Import\n");
+                    }
+                }
             }
         }
         Uint32 now = SDL_GetTicks();
@@ -78,6 +90,7 @@ int main(int argc, char *argv[]) {
 
         SDL_SetRenderDrawColor(renderer, 30, 30, 36, 255);
         SDL_RenderClear(renderer);
+        draw_topbar(renderer,font_small,btn_export,btn_import);
         draw_cpu_card(renderer,font_small,font_large,&snap,16,54,223,165);
         draw_ram_card(renderer,font_small,font_large,&snap,251,54,223,165);
         SDL_RenderPresent(renderer);

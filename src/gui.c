@@ -4,15 +4,6 @@
 #include <stdio.h>
 
 
-void draw_card(SDL_Renderer *renderer,int x, int y, int w, int h){
-    
-    SDL_Rect rect = {x, y, w, h};
-    SDL_SetRenderDrawColor(renderer, 40, 40, 50, 255);
-    SDL_RenderFillRect(renderer, &rect);
-    SDL_SetRenderDrawColor(renderer, 56, 56, 70, 255);
-    SDL_RenderDrawRect(renderer, &rect);
-}
-
 void draw_ram_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h){
     draw_card(renderer,x,y,w,h);
     draw_text(renderer,font_small,"MEMOIRE RAM",x+12,y+12,(SDL_Color){128,128,128,255});
@@ -57,6 +48,23 @@ void draw_cpu_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_la
     }
 }
 
+void draw_topbar(SDL_Renderer *renderer,TTF_Font *font,SDL_Rect btn_export, SDL_Rect btn_import) {
+    draw_card(renderer, 0, 0, 960, 38);
+    draw_text(renderer,font,"Linux System Monitor",12,12,(SDL_Color){255,255,255,255});
+    draw_text(renderer,font,"Live (1s)",185,12,(SDL_Color){16,185,129,255});
+    draw_button(renderer, font, btn_export, "Export Snapshot", (SDL_Color){37, 99, 235, 255});
+    draw_button(renderer, font, btn_import, "Import", (SDL_Color){56, 56, 70, 255});
+    
+}
+
+void draw_card(SDL_Renderer *renderer,int x, int y, int w, int h){
+    
+    SDL_Rect rect = {x, y, w, h};
+    SDL_SetRenderDrawColor(renderer, 40, 40, 50, 255);
+    SDL_RenderFillRect(renderer, &rect);
+    SDL_SetRenderDrawColor(renderer, 56, 56, 70, 255);
+    SDL_RenderDrawRect(renderer, &rect);
+}
 
 void draw_text(SDL_Renderer *renderer, TTF_Font *font,const char *text, int x, int y,SDL_Color color) {
     SDL_Surface *surface = TTF_RenderText_Blended(font, text, color);
@@ -110,4 +118,17 @@ void draw_bar(SDL_Renderer *renderer, int x, int y, int width, int height, float
     SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
     SDL_RenderFillRect(renderer, &fill_rect);
     SDL_RenderDrawRect(renderer, &bg_rect);
+}
+
+void draw_button(SDL_Renderer *renderer, TTF_Font *font, SDL_Rect rect, const char *label, SDL_Color bg_color) {
+    SDL_SetRenderDrawColor(renderer, bg_color.r, bg_color.g, bg_color.b, bg_color.a);
+    SDL_RenderFillRect(renderer, &rect);
+    SDL_SetRenderDrawColor(renderer, 255,255,255,255);
+    SDL_RenderDrawRect(renderer, &rect);
+
+    int text_w = 0, text_h = 0;
+    TTF_SizeUTF8(font, label, &text_w, &text_h);
+    int text_x = rect.x + (rect.w - text_w) / 2;
+    int text_y = rect.y + (rect.h - text_h) / 2;
+    draw_text(renderer, font, label, text_x, text_y, (SDL_Color){255, 255, 255, 255});
 }

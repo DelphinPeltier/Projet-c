@@ -1,46 +1,48 @@
-# Moniteur de Ressources Système sous Linux (C / GUI)
+# Moniteur de Ressources Système Linux (C / SDL2)
 
-Projet scolaire réalisé en langage C visant à concevoir un moniteur de ressources système pour Linux avec une interface graphique visuelle et un système de capture d'instantanés (snapshots).
+Projet scolaire (ESGI 2e année) de moniteur de ressources système sous Linux en C, avec interface graphique SDL2 et export/import de snapshots au format CSV.
 
----
+## Fonctionnalités
 
-## 📌 Présentation du Projet
+- **Mode Live :** CPU (global, par cœur, fréquence), RAM, historique dynamique en courbe, disque, réseau et processus.
+- **Mode Archive (CSV) :** sauvegarde de l'état système dans `snapshots/` et relecture depuis un fichier CSV.
+- **Configuration :** lecture des paramètres depuis `etc/config.ini`.
 
-Cette application permet de surveiller en temps réel l'état matériel et logiciel de la machine Linux, tout en offrant la possibilité de figer l'état du système pour une analyse ultérieure.
+## Prérequis
 
-### Fonctionnalités principales :
-
-1. **Surveillance en temps réel (Mode Live) :**
-   * **Processeur (CPU) :** Charge globale, pourcentage d'utilisation par cœur et fréquence actuelle (MHz).
-   * **Mémoire (RAM) :** Suivi de la mémoire totale, utilisée, libre et mise en cache.
-   * **Stockage (Disque) :** Espace total, occupé et restant sur la partition principale.
-   * **Réseau :** Débits entrants (Download) et sortants (Upload) en Ko/s.
-   * **Processus :** Liste des processus en cours d'exécution (PID, nom, utilisateur, consommation CPU/RAM, statut).
-
-2. **Instantanés & Historique (Mode Archive / CSV) :**
-   * **Export Snapshot :** Enregistre l'ensemble des métriques et processus à l'instant *t* dans un fichier `.csv`.
-   * **Relecture Snapshot :** Permet de charger un fichier CSV pour réafficher visuellement dans l'interface l'état exact du système au moment de la capture.
-
----
-
-## 👥 Répartition du Binôme
-
-Le projet est conçu de manière modulaire, associant développement système (Linux `/proc`) et interface graphique (GUI) pour chaque membre :
-
-* **Étudiant 1 :** Module Vital Stats (CPU, RAM) & Exportation CSV.
-* **Étudiant 2 :** Module I/O & Processus (Disque, Réseau, Processus) & Importation/Relecture CSV.
-
-Pour plus de détails techniques sur les formules et l'architecture du code, consultez la documentation dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-
----
-
-## 🛠️ Compilation et Lancement
-
-*(À venir avec le Makefile)*
 ```bash
-# Compilation
-make
+sudo apt update
+sudo apt install -y build-essential libsdl2-dev libsdl2-ttf-dev fonts-dejavu-core zenity
+```
 
-# Exécution
-./bin/sysmonitor
+## Compilation et utilisation
+
+```bash
+make clean
+make
+./bin/sysmonitor etc/config.ini
+```
+
+## Tests
+
+```bash
+make test
+```
+
+## Auteurs
+
+- **Delphin (Étudiant 1) :** CPU, RAM, historique dynamique, configuration `.ini`, base GUI SDL2, export CSV.
+- **Axel (Étudiant 2) :** Disque, réseau, processus, import/relecture CSV.
+
+Plus de détails dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Licence
+
+Licence MIT — voir [`LICENSE`](LICENSE).
+
+
+## Programme stress machine 
+
+```
+python3 /tmp/stress.py`
 ```

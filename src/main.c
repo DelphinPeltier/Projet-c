@@ -91,10 +91,10 @@ int main(int argc, char *argv[]) {
     int scroll_offset = 0;   
     bool is_live = true;
     SDL_Rect table_proc = {16, 231, 928, 393};
+    SDL_Rect btn_import = (SDL_Rect){685, 6, 85, 26};
+    SDL_Rect btn_export = (SDL_Rect){780, 6, 165, 26};
     SDL_Event event;
     while (running) {
-        SDL_Rect btn_import = (SDL_Rect){685, 6, 85, 26};
-        SDL_Rect btn_export = (SDL_Rect){780, 6, 165, 26};
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT) {
                 running = false;

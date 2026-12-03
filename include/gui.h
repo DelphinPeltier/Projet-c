@@ -11,6 +11,7 @@ void draw_card(SDL_Renderer *renderer, int x, int y, int w, int h);
 void draw_ram_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h);
 void draw_cpu_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h);
 void draw_disk_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h);
+void draw_network_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h);
 void draw_topbar(SDL_Renderer *renderer,TTF_Font *font,SDL_Rect btn_export, SDL_Rect btn_import);
 void draw_button(SDL_Renderer *renderer, TTF_Font *font, SDL_Rect rect, const char *label, SDL_Color bg_color);
 void draw_history_graph(SDL_Renderer *renderer, const HistoryList *history, int x, int y, int w, int h,SDL_Color color);

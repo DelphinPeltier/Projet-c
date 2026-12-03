@@ -71,6 +71,31 @@ void draw_disk_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_l
     draw_bar(renderer,x+12,y+135,w-24,12,pourcentage);
 }
 
+// Ecrit un debit lisible dans buffer : en Ko/s, ou en Mo/s a partir de 1024 Ko/s
+static void format_debit(char *buffer, size_t taille, float kbs){
+    if (kbs >= 1024) {
+        snprintf(buffer,taille,"%.2f Mo/s",kbs/1024);
+    } else {
+        snprintf(buffer,taille,"%.1f Ko/s",kbs);
+    }
+}
+
+void draw_network_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h){
+    draw_card(renderer,x,y,w,h);
+    char buffer[64];
+    const char *interface = snap->net_interface[0] ? snap->net_interface : "aucune";
+    snprintf(buffer,sizeof(buffer),"RESEAU (%s)",interface);
+    draw_text(renderer,font_small,buffer,x+12,y+12,(SDL_Color){128,128,128,255});
+
+    draw_text(renderer,font_small,"Reception (RX)",x+12,y+38,(SDL_Color){200,200,200,255});
+    format_debit(buffer,sizeof(buffer),snap->net_rx_kbs);
+    draw_text(renderer,font_large,buffer,x+12,y+54,(SDL_Color){16,185,129,255});
+
+    draw_text(renderer,font_small,"Envoi (TX)",x+12,y+96,(SDL_Color){200,200,200,255});
+    format_debit(buffer,sizeof(buffer),snap->net_tx_kbs);
+    draw_text(renderer,font_large,buffer,x+12,y+112,(SDL_Color){59,130,246,255});
+}
+
 void draw_topbar(SDL_Renderer *renderer,TTF_Font *font,SDL_Rect btn_export, SDL_Rect btn_import) {
     draw_card(renderer, 0, 0, 960, 38);
     draw_text(renderer,font,"Linux System Monitor",12,12,(SDL_Color){255,255,255,255});

@@ -9,6 +9,7 @@
 #include "../include/cpu.h"
 #include "../include/disk.h"
 #include "../include/network.h"
+#include "../include/process.h"
 #include "../include/gui.h"
 #include "../include/snapshot.h"
 #include "../include/history.h"
@@ -61,6 +62,7 @@ int main(int argc, char *argv[]) {
     get_memory_info(&snap);
     get_disk_info(&snap);
     get_network_info(&snap);
+    get_process_info(&snap);
 
     //initialisation texte
     TTF_Font *font_large = TTF_OpenFont(cfg.font_path, 26);
@@ -76,6 +78,8 @@ int main(int argc, char *argv[]) {
 
     //boucle principale
     bool running = true;
+    int scroll_offset = 0;   // indice du premier processus affiche
+    SDL_Rect table_proc = {16, 231, 928, 393};
     SDL_Event event;
     while (running) {
         SDL_Rect btn_import = (SDL_Rect){685, 6, 85, 26};
@@ -83,6 +87,11 @@ int main(int argc, char *argv[]) {
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_QUIT) {
                 running = false;
+            }else if (event.type == SDL_MOUSEWHEEL) {
+                scroll_offset -= event.wheel.y * 3;
+            }else if (event.type == SDL_KEYDOWN) {
+                if (event.key.keysym.sym == SDLK_DOWN) scroll_offset++;
+                if (event.key.keysym.sym == SDLK_UP) scroll_offset--;
             }else if (event.type == SDL_MOUSEBUTTONDOWN) {
                 SDL_Point click = {event.button.x, event.button.y};
                 if (event.button.button == SDL_BUTTON_LEFT) {
@@ -111,9 +120,12 @@ int main(int argc, char *argv[]) {
 
             get_disk_info(&snap);
             get_network_info(&snap);
+            get_process_info(&snap);
             history_push(&history, time(NULL), snap.cpu_total_usage, (float)snap.mem_used_pourcentage);
             last_update = now;
         }
+        // Apres la collecte : le nombre de processus a pu changer
+        scroll_offset = limiter_scroll(scroll_offset, snap.process_count, table_proc.h);
 
         SDL_SetRenderDrawColor(renderer, 30, 30, 36, 255);
         SDL_RenderClear(renderer);
@@ -123,6 +135,7 @@ int main(int argc, char *argv[]) {
         draw_disk_card(renderer,font_small,font_large,&snap,486,54,223,165);
         draw_network_card(renderer,font_small,font_large,&snap,721,54,223,165);
         draw_history_graph(renderer, &history, 251 +12, 54 + 90, 223 - 24, 38, (SDL_Color){52, 152, 219, 255});
+        draw_process_table(renderer, font_small, &snap, table_proc, scroll_offset);
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
     }

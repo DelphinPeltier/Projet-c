@@ -2,6 +2,8 @@
 #include <SDL2/SDL_ttf.h>
 #include "../include/gui.h"
 #include <stdio.h>
+#include <stdbool.h>
+#include <string.h>
 #include "../include/history.h"
 
 
@@ -94,6 +96,66 @@ void draw_network_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *fon
     draw_text(renderer,font_small,"Envoi (TX)",x+12,y+96,(SDL_Color){200,200,200,255});
     format_debit(buffer,sizeof(buffer),snap->net_tx_kbs);
     draw_text(renderer,font_large,buffer,x+12,y+112,(SDL_Color){59,130,246,255});
+}
+
+#define PROC_LIGNE_H 20      // hauteur d'une ligne du tableau
+#define PROC_ENTETE_H 62     // titre + noms des colonnes
+
+static int lignes_visibles(int hauteur_tableau){
+    return (hauteur_tableau - PROC_ENTETE_H) / PROC_LIGNE_H;
+}
+
+// Ramene scroll entre 0 et la derniere position qui remplit encore le tableau
+int limiter_scroll(int scroll, int total, int hauteur_tableau){
+    int max = total - lignes_visibles(hauteur_tableau);
+    if (scroll > max) scroll = max;
+    if (scroll < 0) scroll = 0;   // en dernier : max est negatif si tout tient a l'ecran
+    return scroll;
+}
+
+void draw_process_table(SDL_Renderer *renderer, TTF_Font *font, const SystemSnapshot *snap, SDL_Rect zone, int scroll){
+    const char *titres[] = {"PID", "NOM", "UTILISATEUR", "% CPU", "% RAM", "STATUT"};
+    const int colonnes[] = {12, 92, 352, 532, 632, 732};   // position x dans le tableau
+    const SDL_Color gris = {128,128,128,255};
+    const SDL_Color clair = {200,200,200,255};
+    const SDL_Color blanc = {255,255,255,255};
+    const SDL_Color vert = {16,185,129,255};
+    char buffer[64];
+
+    draw_card(renderer, zone.x, zone.y, zone.w, zone.h);
+
+    int fin = scroll + lignes_visibles(zone.h);
+    if (fin > snap->process_count) fin = snap->process_count;
+
+    snprintf(buffer,sizeof(buffer),"PROCESSUS ACTIFS : %d - %d / %d",
+             fin > 0 ? scroll + 1 : 0, fin, snap->process_count);
+    draw_text(renderer,font,buffer,zone.x+12,zone.y+10,blanc);
+    draw_text(renderer,font,"Molette ou fleches pour defiler",zone.x+zone.w-220,zone.y+10,gris);
+
+    for (int c = 0; c < 6; c++) {
+        draw_text(renderer,font,titres[c],zone.x+colonnes[c],zone.y+36,gris);
+    }
+    SDL_SetRenderDrawColor(renderer, 56, 56, 70, 255);
+    SDL_RenderDrawLine(renderer, zone.x, zone.y+56, zone.x+zone.w-1, zone.y+56);
+
+    for (int i = scroll; i < fin; i++) {
+        const ProcessInfo *p = &snap->processes[i];
+        int y = zone.y + PROC_ENTETE_H + (i - scroll) * PROC_LIGNE_H;
+
+        snprintf(buffer,sizeof(buffer),"%d",p->pid);
+        draw_text(renderer,font,buffer,zone.x+colonnes[0],y,clair);
+        // %.28s coupe les noms trop longs ; SDL_ttf refuse une chaine vide, d'ou le "?"
+        snprintf(buffer,sizeof(buffer),"%.28s",p->name[0] ? p->name : "?");
+        draw_text(renderer,font,buffer,zone.x+colonnes[1],y,blanc);
+        snprintf(buffer,sizeof(buffer),"%.18s",p->user[0] ? p->user : "?");
+        draw_text(renderer,font,buffer,zone.x+colonnes[2],y,clair);
+        snprintf(buffer,sizeof(buffer),"%.1f %%",p->cpu_percent);
+        draw_text(renderer,font,buffer,zone.x+colonnes[3],y,clair);
+        snprintf(buffer,sizeof(buffer),"%.1f %%",p->mem_percent);
+        draw_text(renderer,font,buffer,zone.x+colonnes[4],y,clair);
+        bool actif = strcmp(p->status,"Running") == 0;
+        draw_text(renderer,font,p->status[0] ? p->status : "?",zone.x+colonnes[5],y,actif ? vert : clair);
+    }
 }
 
 void draw_topbar(SDL_Renderer *renderer,TTF_Font *font,SDL_Rect btn_export, SDL_Rect btn_import) {

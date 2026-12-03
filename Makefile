@@ -1,36 +1,44 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -Iinclude $(shell sdl2-config --cflags 2>/dev/null)
+CFLAGS = -Wall -Wextra -g -Iinclude $(shell sdl2-config --cflags 2>/dev/null)
 LDFLAGS = $(shell sdl2-config --libs 2>/dev/null || echo -lSDL2) -lSDL2_ttf
 
-EXEC = prog
-BACKEND_OBJS = memory.o cpu.o snapshot.o history.o config.o disk.o network.o process.o
-OBJS = main.o gui.o $(BACKEND_OBJS)
+BUILD_DIR = build
+BIN_DIR = bin
+EXEC = $(BIN_DIR)/sysmonitor
+
+BACKEND_OBJS = $(BUILD_DIR)/memory.o $(BUILD_DIR)/cpu.o $(BUILD_DIR)/snapshot.o \
+               $(BUILD_DIR)/history.o $(BUILD_DIR)/config.o $(BUILD_DIR)/disk.o \
+               $(BUILD_DIR)/network.o $(BUILD_DIR)/process.o
+OBJS = $(BUILD_DIR)/main.o $(BUILD_DIR)/gui.o $(BACKEND_OBJS)
 TESTS = $(wildcard tests/test_*.c)
+
+.PHONY: all clean run test
 
 all: $(EXEC)
 
 $(EXEC): $(OBJS)
+	@mkdir -p $(BIN_DIR)
 	$(CC) $(OBJS) -o $(EXEC) $(LDFLAGS)
 
-%.o: src/%.c
+$(BUILD_DIR)/%.o: src/%.c
+	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-%.o: src/io/%.c
+$(BUILD_DIR)/%.o: src/io/%.c
+	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJS) $(EXEC)
+	rm -rf $(BUILD_DIR) $(BIN_DIR) *.o prog
 
 run: $(EXEC)
-	./$(EXEC)
-
-.PHONY: all clean run test
+	./$(EXEC) etc/config.ini
 
 test: $(BACKEND_OBJS)
 	@for t in $(TESTS); do \
 		bin=$${t%.c}; \
 		echo "=== Test : $$t ==="; \
-		$(CC) -Wall -Wextra -Iinclude $$t $(BACKEND_OBJS) -o $$bin || exit 1; \
+		$(CC) -Wall -Wextra -g -Iinclude $$t $(BACKEND_OBJS) -o $$bin || exit 1; \
 		./$$bin || exit 1; \
 		rm -f $$bin; \
 	done

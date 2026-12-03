@@ -158,12 +158,22 @@ void draw_process_table(SDL_Renderer *renderer, TTF_Font *font, const SystemSnap
     }
 }
 
-void draw_topbar(SDL_Renderer *renderer,TTF_Font *font,SDL_Rect btn_export, SDL_Rect btn_import) {
+void draw_topbar(SDL_Renderer *renderer,TTF_Font *font,SDL_Rect btn_export, SDL_Rect btn_import, bool is_live) {
     draw_card(renderer, 0, 0, 960, 38);
     draw_text(renderer,font,"Linux System Monitor",12,12,(SDL_Color){255,255,255,255});
-    draw_text(renderer,font,"Live (1s)",185,12,(SDL_Color){16,185,129,255});
+    if(is_live){
+        draw_text(renderer,font,"Live (1s)",185,12,(SDL_Color){16,185,129,255});
+    }
+    else{
+        draw_text(renderer,font,"Archive",185,12,(SDL_Color){245,158,11,255});
+    }
     draw_button(renderer, font, btn_export, "Export Snapshot", (SDL_Color){37, 99, 235, 255});
-    draw_button(renderer, font, btn_import, "Import", (SDL_Color){56, 56, 70, 255});
+    if(is_live){
+        draw_button(renderer, font, btn_import, "Import", (SDL_Color){56, 56, 70, 255});
+    }
+    else{
+        draw_button(renderer, font, btn_import, "Live", (SDL_Color){16, 185, 129, 255});
+    }
     
 }
 

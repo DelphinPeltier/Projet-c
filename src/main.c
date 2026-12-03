@@ -1,9 +1,11 @@
 #include <SDL2/SDL.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <SDL2/SDL_ttf.h>
 #include <time.h>
 #include <sys/stat.h>
+#include <string.h>
 #include "../include/system_metrics.h"
 #include "../include/memory.h"
 #include "../include/cpu.h"
@@ -21,7 +23,10 @@ int main(int argc, char *argv[]) {
     AppConfig cfg;
     config_load(config_path, &cfg);
 
-    // initialisation fenetre 
+    // initialisation fenetre
+    if (getenv("WAYLAND_DISPLAY") != NULL) {
+        setenv("SDL_VIDEODRIVER", "wayland", 0);
+    }
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         printf("Error: %s\n", SDL_GetError());
         return 1;
@@ -54,6 +59,11 @@ int main(int argc, char *argv[]) {
         SDL_Quit();
         return 1;
     }
+    SDL_Cursor *cursor = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_ARROW);
+    if (cursor != NULL) {
+        SDL_SetCursor(cursor);
+    }
+    SDL_ShowCursor(SDL_ENABLE);
     HistoryList history;
     history_init(&history, cfg.history_size);
     SystemSnapshot snap = {0};
@@ -78,7 +88,8 @@ int main(int argc, char *argv[]) {
 
     //boucle principale
     bool running = true;
-    int scroll_offset = 0;   // indice du premier processus affiche
+    int scroll_offset = 0;   
+    bool is_live = true;
     SDL_Rect table_proc = {16, 231, 928, 393};
     SDL_Event event;
     while (running) {
@@ -108,13 +119,33 @@ int main(int argc, char *argv[]) {
                         }
                     }
                     if (SDL_PointInRect(&click, &btn_import)) {
-                        printf("Import\n");
+                        if (!is_live) {
+                            is_live = true; // Retour au mode Live
+                        } else {
+                            char cmd[256];
+                            snprintf(cmd, sizeof(cmd),"zenity --file-selection --title=\"Choisir un snapshot CSV\" --filename=\"%s/\" --file-filter=\"*.csv\" 2>/dev/null",cfg.export_dir);
+                            FILE *pipe = popen(cmd, "r");
+                            if (pipe != NULL) {
+                                char path[512] = {0};
+                                if (fgets(path, sizeof(path), pipe) != NULL) {
+                                    path[strcspn(path, "\r\n")] = '\0';
+                                    if (snapshot_import_csv(&snap, path) == 0) {
+                                        is_live = false;
+                                        scroll_offset = 0;
+                                        printf("Snapshot importe : %s\n", path);
+                                    }
+                                }
+                                pclose(pipe);
+                            }
+                            SDL_RaiseWindow(window);
+                            SDL_ShowCursor(SDL_ENABLE);
+                        }                    
                     }
                 }
             }
         }
         Uint32 now = SDL_GetTicks();
-        if (now - last_update>=(Uint32)cfg.refresh_ms){
+        if (now - last_update>=(Uint32)cfg.refresh_ms && is_live){
             get_cpu_info(&snap);
             get_memory_info(&snap);
 
@@ -129,7 +160,7 @@ int main(int argc, char *argv[]) {
 
         SDL_SetRenderDrawColor(renderer, 30, 30, 36, 255);
         SDL_RenderClear(renderer);
-        draw_topbar(renderer,font_small,btn_export,btn_import);
+        draw_topbar(renderer,font_small,btn_export,btn_import,is_live);
         draw_cpu_card(renderer,font_small,font_large,&snap,16,54,223,165);
         draw_ram_card(renderer,font_small,font_large,&snap,251,54,223,165);
         draw_disk_card(renderer,font_small,font_large,&snap,486,54,223,165);
@@ -140,6 +171,9 @@ int main(int argc, char *argv[]) {
         SDL_Delay(16);
     }
 
+    if (cursor != NULL) {
+        SDL_FreeCursor(cursor);
+    }
     TTF_CloseFont(font_large);
     TTF_CloseFont(font_small);
     TTF_Quit();

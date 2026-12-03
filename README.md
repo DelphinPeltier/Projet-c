@@ -12,7 +12,7 @@ Projet scolaire (ESGI 2e année) de moniteur de ressources système sous Linux e
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential libsdl2-dev libsdl2-ttf-dev fonts-dejavu-core
+sudo apt install -y build-essential libsdl2-dev libsdl2-ttf-dev fonts-dejavu-core zenity
 ```
 
 ## Compilation et utilisation
@@ -20,7 +20,7 @@ sudo apt install -y build-essential libsdl2-dev libsdl2-ttf-dev fonts-dejavu-cor
 ```bash
 make clean
 make
-./prog etc/config.ini
+./bin/sysmonitor etc/config.ini
 ```
 
 ## Tests
@@ -39,3 +39,10 @@ Plus de détails dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 ## Licence
 
 Licence MIT — voir [`LICENSE`](LICENSE).
+
+
+## Programme stress machine 
+
+```
+python3 /tmp/stress.py`
+```

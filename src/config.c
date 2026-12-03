@@ -9,24 +9,33 @@ void config_set_defaults(AppConfig *cfg){
 }
 
 int config_load(const char *filepath, AppConfig *cfg){
+    if(cfg == NULL){
+        return -1;
+    }
     config_set_defaults(cfg);
+    if(filepath == NULL){
+        return -1;
+    }
     FILE *file = fopen(filepath, "r");
     if(file == NULL){
         perror("Error opening config file");
         return -1;
     }
     char line[256];
+    int tmp = 0;
     while(fgets(line, sizeof(line), file) != NULL){
-        if(sscanf(line, "refresh_ms = %d", &cfg->refresh_ms) == 1){
+        if(sscanf(line, "refresh_ms = %d", &tmp) == 1){
+            if(tmp >= 100) cfg->refresh_ms = tmp;
             continue;
         }
-        if(sscanf(line, "history_size = %d", &cfg->history_size) == 1){
+        if(sscanf(line, "history_size = %d", &tmp) == 1){
+            if(tmp > 0) cfg->history_size = tmp;
             continue;
         }
-        if(sscanf(line, "export_dir = %s", cfg->export_dir) == 1){
+        if(sscanf(line, "export_dir = %127s", cfg->export_dir) == 1){
             continue;
         }
-        if(sscanf(line, "font_path = %s", cfg->font_path) == 1){
+        if(sscanf(line, "font_path = %255s", cfg->font_path) == 1){
             continue;
         }
     }

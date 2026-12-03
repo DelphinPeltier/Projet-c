@@ -8,18 +8,24 @@ Projet scolaire réalisé en langage C visant à concevoir un moniteur de ressou
 
 Cette application permet de surveiller en temps réel l'état matériel et logiciel de la machine Linux, tout en offrant la possibilité de figer l'état du système pour une analyse ultérieure.
 
+axel et delphin 
+
 ---
 
-## 🛠️ Compilation et Lancement
-
-*(À venir avec le Makefile)*
-```bash
-# Compilation
-make
-
-# Exécution
-./bin/sysmonitor
+## 🛠️ Compilation et bibliothéque
+instaler les bibliothèques nécessaires :
 ```
+sudo apt update
+sudo apt install -y build-essential 
+sudo apt install -y  libsdl2-ttf-dev fonts-dejavu-core
+```
+compilation
+```
+make clean
+make
+make run 
+```
+
 
 
 ### Fonctionnalités principales :

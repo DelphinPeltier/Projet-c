@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maquette - Moniteur Système Linux (SDL2)</title>
+    <style>
+        :root {
+            --bg-color: #1e1e24;
+            --card-bg: #282832;
+            --card-border: #383846;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --btn-bg: #374151;
+            --btn-hover: #4b5563;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #121216;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .notice-container {
+            max-width: 960px;
+            width: 100%;
+            margin-bottom: 16px;
+            background: #1f2937;
+            border-left: 4px solid var(--accent-blue);
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #d1d5db;
+        }
+
+        /* Fenêtre SDL virtuelle : 960x640 px */
+        .sdl-window {
+            width: 960px;
+            height: 640px;
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+        }
+
+        /* Barre de titre de la fenêtre */
+        .window-titlebar {
+            height: 38px;
+            background-color: #18181e;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--card-border);
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .titlebar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .status-badge {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-green);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .titlebar-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .sdl-button {
+            background-color: var(--btn-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 5px 12px;
+            font-size: 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .sdl-button:hover {
+            background-color: var(--btn-hover);
+        }
+
+        .sdl-button.primary {
+            background-color: #2563eb;
+            border-color: #3b82f6;
+        }
+
+        /* Contenu principal divisé en grille */
+        .window-content {
+            flex: 1;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Zone Haute : 4 Cartes Métriques */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            height: 165px;
+        }
+
+        .metric-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .card-value {
+            font-size: 26px;
+            font-weight: bold;
+            color: var(--text-main);
+            margin: 4px 0;
+        }
+
+        .card-subtext {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        /* Barre de jauge SDL (dessinable avec 2 rectangles superposés) */
+        .progress-bar-bg {
+            width: 100%;
+            height: 10px;
+            background-color: #1a1a22;
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+        }
+
+        .fill-blue {
+            background-color: var(--accent-blue);
+        }
+
+        .fill-green {
+            background-color: var(--accent-green);
+        }
+
+        .fill-orange {
+            background-color: var(--accent-orange);
+        }
+
+        .fill-red {
+            background-color: var(--accent-red);
+        }
+
+        /* Multi cœurs CPU */
+        .cores-mini-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            margin-top: 6px;
+        }
+
+        .core-bar {
+            height: 16px;
+            background-color: #1a1a22;
+            border-radius: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .core-bar-fill {
+            height: 100%;
+            background-color: var(--accent-blue);
+        }
+
+        /* Zone Basse : Liste des Processus */
+        .process-section {
+            flex: 1;
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .process-header {
+            padding: 8px 12px;
+            background-color: #21212b;
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .table-headers {
+            display: grid;
+            grid-template-columns: 80px 180px 120px 100px 100px 1fr;
+            padding: 8px 12px;
+            background-color: #1c1c24;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .process-list {
+            flex: 1;
+            overflow-y: hidden;
+            /* Simule la vue SDL avec affichage paginé */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .process-row {
+            display: grid;
+            grid-template-columns: 80px 180px 120px 100px 100px 1fr;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-family: monospace;
+            border-bottom: 1px solid #23232d;
+            align-items: center;
+        }
+
+        .process-row:nth-child(even) {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .process-row:hover {
+            background-color: rgba(59, 130, 246, 0.15);
+            cursor: pointer;
+        }
+
+        .tag-status {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .tag-running {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-green);
+        }
+
+        .tag-sleep {
+            background: rgba(156, 163, 175, 0.2);
+            color: var(--text-muted);
+        }
+
+        /* Pied de page de la fenêtre */
+        .window-statusbar {
+            height: 26px;
+            background-color: #18181e;
+            border-top: 1px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .legend-box {
+            margin-top: 16px;
+            max-width: 960px;
+            width: 100%;
+            background: #1e1e24;
+            border: 1px solid #383846;
+            border-radius: 6px;
+            padding: 16px;
+            font-size: 13px;
+        }
+
+        .legend-box h3 {
+            margin-bottom: 8px;
+            color: var(--accent-blue);
+        }
+
+        .legend-box ul {
+            padding-left: 20px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="notice-container">
+        <strong>💡 Maquette pensée pour la SDL2 :</strong> Cette interface est composée <em>exclusivement</em> de formes
+        géométriques simples (rectangles pleins <code>SDL_RenderFillRect</code> pour les cartes, fonds et jauges) et de
+        textes courts (rendus avec <code>SDL_ttf</code>). Aucun composant externe ou image complexe n'est requis.
+    </div>
+
+    <!-- FENETRE VIRTUELLE SDL2 (960x640) -->
+    <div class="sdl-window">
+        <!-- BARRE DE TITRE & ACTIONS -->
+        <div class="window-titlebar">
+            <div class="titlebar-left">
+                <span>🖥️ Linux System Monitor</span>
+                <span class="status-badge">● LIVE (1s)</span>
+            </div>
+            <div class="titlebar-actions">
+                <button class="sdl-button">📁 Charger CSV</button>
+                <button class="sdl-button primary">💾 Exporter Snapshot</button>
+            </div>
+        </div>
+
+        <!-- CONTENU -->
+        <div class="window-content">
+            <!-- GRILLE DE METRIQUES SUPERIEURES -->
+            <div class="metrics-grid">
+
+                <!-- CARTE 1 : CPU (Etudiant 1) -->
+                <div class="metric-card">
+                    <div class="card-header">
+                        <span>PROCESSEUR</span>
+                        <span style="color: var(--accent-blue);">4 Cœurs</span>
+                    </div>
+                    <div class="card-value">28.4 %</div>
+                    <div class="card-subtext">Fréq: 2800 MHz</div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill fill-blue" style="width: 28.4%;"></div>
+                    </div>
+                    <div class="cores-mini-grid">
+                        <div class="core-bar" title="Cœur 0: 35%">
+                            <div class="core-bar-fill" style="width: 35%;"></div>
+                        </div>
+                        <div class="core-bar" title="Cœur 1: 18%">
+                            <div class="core-bar-fill" style="width: 18%;"></div>
+                        </div>
+                        <div class="core-bar" title="Cœur 2: 42%">
+                            <div class="core-bar-fill" style="width: 42%;"></div>
+                        </div>
+                        <div class="core-bar" title="Cœur 3: 19%">
+                            <div class="core-bar-fill" style="width: 19%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARTE 2 : MEMOIRE RAM (Etudiant 1) -->
+                <div class="metric-card">
+                    <div class="card-header">
+                        <span>MÉMOIRE RAM</span>
+                        <span style="color: var(--accent-orange);">16.0 Go Total</span>
+                    </div>
+                    <div class="card-value">62.8 %</div>
+                    <div class="card-subtext">Utilisé: 10.0 Go / Libre: 6.0 Go</div>
+                    <div class="progress-bar-bg" style="margin-top: auto; margin-bottom: 8px;">
+                        <div class="progress-bar-fill fill-orange" style="width: 62.8%;"></div>
+                    </div>
+                </div>
+
+                <!-- CARTE 3 : DISQUE (Etudiant 2) -->
+                <div class="metric-card">
+                    <div class="card-header">
+                        <span>STOCKAGE</span>
+                        <span style="color: var(--accent-green);">Part: /</span>
+                    </div>
+                    <div class="card-value">45.0 %</div>
+                    <div class="card-subtext">Utilisé: 225 Go / 500 Go</div>
+                    <div class="progress-bar-bg" style="margin-top: auto; margin-bottom: 8px;">
+                        <div class="progress-bar-fill fill-green" style="width: 45.0%;"></div>
+                    </div>
+                </div>
+
+                <!-- CARTE 4 : RESEAU (Etudiant 2) -->
+                <div class="metric-card">
+                    <div class="card-header">
+                        <span>RÉSEAU</span>
+                        <span style="color: var(--text-muted);">eth0</span>
+                    </div>
+                    <div style="margin: auto 0;">
+                        <div style="font-size: 13px; font-weight: 600; color: var(--accent-green); margin-bottom: 4px;">
+                            ↓ RX : 1.25 Mo/s
+                        </div>
+                        <div style="font-size: 13px; font-weight: 600; color: var(--accent-blue);">
+                            ↑ TX : 142 Ko/s
+                        </div>
+                    </div>
+                    <div class="card-subtext" style="margin: 0;">Activité réseau en direct</div>
+                </div>
+
+            </div>
+
+            <!-- SECTION INFERIEURE : TABLEAU DES PROCESSUS (Etudiant 2) -->
+            <div class="process-section">
+                <div class="process-header">
+                    <span>LISTE DES PROCESSUS ACTIFS</span>
+                    <span style="font-size: 11px; color: var(--text-muted);">Affichage : 8 / 184 (Touches ↑ / ↓ pour
+                        défiler)</span>
+                </div>
+
+                <!-- Entêtes -->
+                <div class="table-headers">
+                    <div>PID</div>
+                    <div>NOM</div>
+                    <div>UTILISATEUR</div>
+                    <div>% CPU</div>
+                    <div>% RAM</div>
+                    <div>STATUT</div>
+                </div>
+
+                <!-- Lignes -->
+                <div class="process-list">
+                    <div class="process-row">
+                        <div>1420</div>
+                        <div style="font-weight: 600; color: #fff;">firefox</div>
+                        <div>delph</div>
+                        <div style="color: var(--accent-orange);">14.2 %</div>
+                        <div>8.4 %</div>
+                        <div><span class="tag-status tag-running">Running</span></div>
+                    </div>
+                    <div class="process-row">
+                        <div>2311</div>
+                        <div style="font-weight: 600; color: #fff;">code</div>
+                        <div>delph</div>
+                        <div style="color: var(--accent-blue);">6.5 %</div>
+                        <div>5.1 %</div>
+                        <div><span class="tag-status tag-sleep">Sleeping</span></div>
+                    </div>
+                    <div class="process-row">
+                        <div>1</div>
+                        <div style="font-weight: 600; color: #fff;">systemd</div>
+                        <div>root</div>
+                        <div>0.1 %</div>
+                        <div>0.2 %</div>
+                        <div><span class="tag-status tag-sleep">Sleeping</span></div>
+                    </div>
+                    <div class="process-row">
+                        <div>890</div>
+                        <div style="font-weight: 600; color: #fff;">Xorg</div>
+                        <div>root</div>
+                        <div>2.8 %</div>
+                        <div>1.9 %</div>
+                        <div><span class="tag-status tag-running">Running</span></div>
+                    </div>
+                    <div class="process-row">
+                        <div>1589</div>
+                        <div style="font-weight: 600; color: #fff;">pulseaudio</div>
+                        <div>delph</div>
+                        <div>0.4 %</div>
+                        <div>0.6 %</div>
+                        <div><span class="tag-status tag-sleep">Sleeping</span></div>
+                    </div>
+                    <div class="process-row">
+                        <div>2940</div>
+                        <div style="font-weight: 600; color: #fff;">bash</div>
+                        <div>delph</div>
+                        <div>0.0 %</div>
+                        <div>0.1 %</div>
+                        <div><span class="tag-status tag-sleep">Sleeping</span></div>
+                    </div>
+                    <div class="process-row">
+                        <div>3102</div>
+                        <div style="font-weight: 600; color: #fff;">sysmonitor</div>
+                        <div>delph</div>
+                        <div style="color: var(--accent-green);">1.1 %</div>
+                        <div>0.4 %</div>
+                        <div><span class="tag-status tag-running">Running</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BARRE DE STATUT BASSE -->
+        <div class="window-statusbar">
+            <span>Machine : Linux x86_64 (WSL)</span>
+            <span>Appuyez sur 'Q' ou Échap pour quitter</span>
+        </div>
+    </div>
+
+    <!-- EXPLICATION TECHNIQUE POUR L'ETUDIANT -->
+    <div class="legend-box">
+        <h3>Comment coder cette maquette en SDL2 pure (très facilement) ?</h3>
+        <ul>
+            <li><strong>Les Cartes et Cadres :</strong> 1 seul appel à <code>SDL_SetRenderDrawColor()</code> +
+                <code>SDL_RenderFillRect()</code> avec les coordonnées <code>(x, y, w, h)</code>.</li>
+            <li><strong>Les Jauges de Progression :</strong> Un rectangle de fond gris foncé, puis un 2ème rectangle
+                coloré par dessus avec une largeur calculée : <code>int w = (max_w * pourcentage) / 100;</code></li>
+            <li><strong>Le Texte :</strong> Une petite fonction utilitaire en C
+                <code>draw_text(renderer, font, "texte", x, y, couleur)</code> qu'on appelle où on veut.</li>
+            <li><strong>Les Boutons et la Liste :</strong> Tester les clics de souris avec l'événement
+                <code>SDL_MOUSEBUTTONDOWN</code> : vérifier si <code>event.button.x</code> et <code>y</code> sont dans
+                les coordonnées du bouton.</li>
+            <li><strong>Le Défilement du Tableau :</strong> Une simple variable entière <code>scroll_offset</code>
+                augmentée ou diminuée avec la molette (<code>SDL_MOUSEWHEEL</code>) ou les flèches haut/bas.</li>
+        </ul>
+    </div>
+
+</body>
+
+</html>

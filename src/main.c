@@ -2,15 +2,21 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <SDL2/SDL_ttf.h>
+#include <time.h>
+#include <sys/stat.h>
 #include "../include/system_metrics.h"
 #include "../include/memory.h"
 #include "../include/cpu.h"
 #include "../include/gui.h"
+#include "../include/snapshot.h"
+#include "../include/history.h"
+#include "../include/config.h"
 
 
 int main(int argc, char *argv[]) {
-    (void)argc;
-    (void)argv;
+    const char *config_path = (argc > 1) ? argv[1] : "etc/config.ini";
+    AppConfig cfg;
+    config_load(config_path, &cfg);
 
     // initialisation fenetre 
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
@@ -45,21 +51,25 @@ int main(int argc, char *argv[]) {
         SDL_Quit();
         return 1;
     }
-
+    HistoryList history;
+    history_init(&history, cfg.history_size);
     SystemSnapshot snap = {0};
     Uint32 last_update = SDL_GetTicks();
     get_cpu_info(&snap);
     get_memory_info(&snap);
 
     //initialisation texte
-    TTF_Font *font_large = TTF_OpenFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 26);
+    TTF_Font *font_large = TTF_OpenFont(cfg.font_path, 26);
     if (!font_large) {
         printf("Erreur chargement police: %s\n", TTF_GetError());
     }
-    TTF_Font *font_small = TTF_OpenFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13);
+    TTF_Font *font_small = TTF_OpenFont(cfg.font_path, 13);
     if (!font_small) {
         printf("Erreur chargement police: %s\n", TTF_GetError());
     }
+    //dosier snapshot
+    mkdir(cfg.export_dir, 0755);
+
     //boucle principale
     bool running = true;
     SDL_Event event;
@@ -73,7 +83,16 @@ int main(int argc, char *argv[]) {
                 SDL_Point click = {event.button.x, event.button.y};
                 if (event.button.button == SDL_BUTTON_LEFT) {
                     if (SDL_PointInRect(&click, &btn_export)) {
-                        printf("Export\n");
+                        snap.timestamp = time(NULL);
+
+                        char filename[256], date_str[32];
+                        struct tm *t = localtime(&snap.timestamp);
+                        strftime(date_str, sizeof(date_str), "%Y%m%d_%H%M%S", t);
+                        snprintf(filename, sizeof(filename),"%s/snapshot_%s.csv",cfg.export_dir, date_str);
+
+                        if (snapshot_export_csv(&snap, filename) == 0) {
+                            printf("Snapshot exporte : %s\n", filename);
+                        }
                     }
                     if (SDL_PointInRect(&click, &btn_import)) {
                         printf("Import\n");
@@ -82,9 +101,10 @@ int main(int argc, char *argv[]) {
             }
         }
         Uint32 now = SDL_GetTicks();
-        if (now - last_update>=1000){
+        if (now - last_update>=(Uint32)cfg.refresh_ms){
             get_cpu_info(&snap);
             get_memory_info(&snap);
+            history_push(&history, time(NULL), snap.cpu_total_usage, (float)snap.mem_used_pourcentage);
             last_update = now;
         }
 
@@ -93,6 +113,7 @@ int main(int argc, char *argv[]) {
         draw_topbar(renderer,font_small,btn_export,btn_import);
         draw_cpu_card(renderer,font_small,font_large,&snap,16,54,223,165);
         draw_ram_card(renderer,font_small,font_large,&snap,251,54,223,165);
+        draw_history_graph(renderer, &history, 251 +12, 54 + 90, 223 - 24, 38, (SDL_Color){52, 152, 219, 255});
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
     }
@@ -103,6 +124,7 @@ int main(int argc, char *argv[]) {
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
+    history_free(&history);
     return 0;
 }
 

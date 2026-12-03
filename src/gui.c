@@ -2,6 +2,7 @@
 #include <SDL2/SDL_ttf.h>
 #include "../include/gui.h"
 #include <stdio.h>
+#include "../include/history.h"
 
 
 void draw_ram_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h){
@@ -153,4 +154,28 @@ void draw_button(SDL_Renderer *renderer, TTF_Font *font, SDL_Rect rect, const ch
     int text_x = rect.x + (rect.w - text_w) / 2;
     int text_y = rect.y + (rect.h - text_h) / 2;
     draw_text(renderer, font, label, text_x, text_y, (SDL_Color){255, 255, 255, 255});
+}
+
+void draw_history_graph(SDL_Renderer *renderer, const HistoryList *history, int x, int y, int w, int h,SDL_Color color){
+    SDL_Rect rect = {x,y,w,h};
+    SDL_SetRenderDrawColor(renderer, 26, 26, 34, 255);
+    SDL_RenderFillRect(renderer, &rect);
+    SDL_SetRenderDrawColor(renderer, 56, 56, 70, 255);
+    SDL_RenderDrawRect(renderer, &rect);
+    if(history== NULL || history->count < 2){
+        return;
+    }
+    SDL_SetRenderDrawColor(renderer,color.r,color.g,color.b,color.a);
+    HistoryNode *curr = history->head;
+    int i= 0;
+    while (curr != NULL && curr->next != NULL){
+        int x1 = x + (i * w) / (history->max_size - 1);
+        int y1 = y + h - (curr->ram_usage * h) / 100;
+        int x2 = x + ((i + 1) * w) / (history->max_size - 1);
+        int y2 = y + h - (curr->next->ram_usage * h) / 100;
+        SDL_RenderDrawLine(renderer,x1,y1,x2,y2);
+        curr=curr->next;
+        i++;
+    }
+
 }

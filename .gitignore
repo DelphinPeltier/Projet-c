@@ -1,4 +1,37 @@
-.vscode/
+# Dossiers de compilation et bibliothèques externes (structure Linux / PDF)
+bin/
+build/
+lib/
+
+# Fichiers objets et exécutables (structure actuelle et génériques C)
 *.o
+*.d
+*.out
 *.exe
+*.a
+*.so
+*.dll
 prog
+sysmonitor
+
+# Snapshots générés à l'exécution
+snapshots/
+snapshot_*.csv
+
+# Fichiers de debug / crash / couverture
+core
+vgcore.*
+*.gcda
+*.gcno
+*.gcov
+
+# IDE et éditeurs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Fichiers système OS
+.DS_Store
+Thumbs.db

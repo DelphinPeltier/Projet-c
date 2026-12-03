@@ -49,6 +49,28 @@ void draw_cpu_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_la
     }
 }
 
+void draw_disk_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h){
+    draw_card(renderer,x,y,w,h);
+    char buffer[64];
+    snprintf(buffer,sizeof(buffer),"STOCKAGE (%s)",snap->disk_mount_point);
+    draw_text(renderer,font_small,buffer,x+12,y+12,(SDL_Color){128,128,128,255});
+
+    // Cast en double pour eviter la division entiere ; total a 0 si la lecture a echoue
+    double pourcentage = 0;
+    if (snap->disk_total_mb > 0) {
+        pourcentage = (double)snap->disk_used_mb / snap->disk_total_mb * 100;
+    }
+    snprintf(buffer,sizeof(buffer),"%.1f %%",pourcentage);
+    draw_text(renderer,font_large,buffer,x+12,y+40,(SDL_Color){255,255,255,255});
+
+    double used_go = snap->disk_used_mb / 1024.0;
+    double total_go = snap->disk_total_mb / 1024.0;
+    snprintf(buffer,sizeof(buffer),"%.1f Go / %.1f Go",used_go,total_go);
+    draw_text(renderer,font_small,buffer,x+12,y+70,(SDL_Color){200,200,200,255});
+
+    draw_bar(renderer,x+12,y+135,w-24,12,pourcentage);
+}
+
 void draw_topbar(SDL_Renderer *renderer,TTF_Font *font,SDL_Rect btn_export, SDL_Rect btn_import) {
     draw_card(renderer, 0, 0, 960, 38);
     draw_text(renderer,font,"Linux System Monitor",12,12,(SDL_Color){255,255,255,255});

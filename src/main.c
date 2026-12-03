@@ -7,6 +7,7 @@
 #include "../include/system_metrics.h"
 #include "../include/memory.h"
 #include "../include/cpu.h"
+#include "../include/disk.h"
 #include "../include/gui.h"
 #include "../include/snapshot.h"
 #include "../include/history.h"
@@ -57,6 +58,7 @@ int main(int argc, char *argv[]) {
     Uint32 last_update = SDL_GetTicks();
     get_cpu_info(&snap);
     get_memory_info(&snap);
+    get_disk_info(&snap);
 
     //initialisation texte
     TTF_Font *font_large = TTF_OpenFont(cfg.font_path, 26);
@@ -104,6 +106,8 @@ int main(int argc, char *argv[]) {
         if (now - last_update>=(Uint32)cfg.refresh_ms){
             get_cpu_info(&snap);
             get_memory_info(&snap);
+
+            get_disk_info(&snap);
             history_push(&history, time(NULL), snap.cpu_total_usage, (float)snap.mem_used_pourcentage);
             last_update = now;
         }
@@ -113,6 +117,7 @@ int main(int argc, char *argv[]) {
         draw_topbar(renderer,font_small,btn_export,btn_import);
         draw_cpu_card(renderer,font_small,font_large,&snap,16,54,223,165);
         draw_ram_card(renderer,font_small,font_large,&snap,251,54,223,165);
+        draw_disk_card(renderer,font_small,font_large,&snap,486,54,223,165);
         draw_history_graph(renderer, &history, 251 +12, 54 + 90, 223 - 24, 38, (SDL_Color){52, 152, 219, 255});
         SDL_RenderPresent(renderer);
         SDL_Delay(16);

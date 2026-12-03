@@ -3,7 +3,7 @@ CFLAGS = -Wall -Wextra -Iinclude $(shell sdl2-config --cflags 2>/dev/null)
 LDFLAGS = $(shell sdl2-config --libs 2>/dev/null || echo -lSDL2) -lSDL2_ttf
 
 EXEC = prog
-BACKEND_OBJS = memory.o cpu.o snapshot.o history.o config.o
+BACKEND_OBJS = memory.o cpu.o snapshot.o history.o config.o disk.o
 OBJS = main.o gui.o $(BACKEND_OBJS)
 TESTS = $(wildcard tests/test_*.c)
 
@@ -13,6 +13,9 @@ $(EXEC): $(OBJS)
 	$(CC) $(OBJS) -o $(EXEC) $(LDFLAGS)
 
 %.o: src/%.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+%.o: src/io/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:

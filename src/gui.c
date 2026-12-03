@@ -2,7 +2,7 @@
 #include <SDL2/SDL_ttf.h>
 #include "../include/gui.h"
 #include <stdio.h>
-#include "../include/history.h"
+
 
 
 void draw_ram_card(SDL_Renderer *renderer,TTF_Font *font_small,TTF_Font *font_large,const SystemSnapshot *snap,int x,int y,int w,int h){

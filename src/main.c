@@ -5,6 +5,7 @@
 #include "../include/system_metrics.h"
 #include "../include/memory.h"
 #include "../include/cpu.h"
+#include "../include/disk.h"
 #include "../include/gui.h"
 
 
@@ -50,6 +51,7 @@ int main(int argc, char *argv[]) {
     Uint32 last_update = SDL_GetTicks();
     get_cpu_info(&snap);
     get_memory_info(&snap);
+    get_disk_info(&snap);
 
     //initialisation texte
     TTF_Font *font_large = TTF_OpenFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 26);
@@ -85,6 +87,7 @@ int main(int argc, char *argv[]) {
         if (now - last_update>=1000){
             get_cpu_info(&snap);
             get_memory_info(&snap);
+            get_disk_info(&snap);
             last_update = now;
         }
 
@@ -93,6 +96,7 @@ int main(int argc, char *argv[]) {
         draw_topbar(renderer,font_small,btn_export,btn_import);
         draw_cpu_card(renderer,font_small,font_large,&snap,16,54,223,165);
         draw_ram_card(renderer,font_small,font_large,&snap,251,54,223,165);
+        draw_disk_card(renderer,font_small,font_large,&snap,486,54,223,165);
         SDL_RenderPresent(renderer);
         SDL_Delay(16);
     }
